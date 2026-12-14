@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "germanchocero", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 8000, "autoPort": true }
+  ]
+}

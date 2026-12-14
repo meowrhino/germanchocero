@@ -1,0 +1,10 @@
+{
+  "title": "german chocero",
+  "url": "",
+  "description": "Poeta, mediador e investigador.",
+  "barrio": {
+    "title": "barrio",
+    "description": "Projecte de poesia amb tercer d'ESO de l'Institut Escola Trinitat Nova, amb La Capella.",
+    "sections": ["students", "adults", "exercises", "conclusions"]
+  }
+}

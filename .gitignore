@@ -1,0 +1,5 @@
+.DS_Store
+
+# La web generada: la escribe `npm run build`
+dist/
+node_modules/

@@ -1,0 +1,13 @@
+{
+  "name": "germanchocero",
+  "version": "1.0.0",
+  "private": true,
+  "description": "La web de German Chocero y barrio: fichas rayadas, HTML estático generado en dist/",
+  "type": "module",
+  "scripts": {
+    "build": "node build/build.mjs",
+    "serve": "node build/serve.mjs",
+    "dev": "npm run build && npm run serve"
+  },
+  "engines": { "node": "22" }
+}
