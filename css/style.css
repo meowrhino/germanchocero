@@ -86,7 +86,8 @@ h1 { font-size: 1.6rem; line-height: calc(var(--line) * 1.5); letter-spacing: .0
 
 /* ---- alguns adults: la mesa ---- */
 .mesa { columns: 2 24rem; column-gap: calc(var(--pad) * 2); }
-.mesa .card { break-inside: avoid; margin-bottom: calc(var(--line) * 2); }
+/* inline-block: con block, Safari pasa el margen de abajo a la columna siguiente */
+.mesa .card { display: inline-block; vertical-align: top; width: 100%; margin-bottom: calc(var(--line) * 2); }
 
 /* ---- about, ejercicios y conclusiones: la tira larga ---- */
 .long > * { max-width: var(--column); }
