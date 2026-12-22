@@ -1,9 +1,7 @@
 /* Servidor estático para trabajar en local. Sin dependencias.
    `npm run serve` -> http://localhost:8000
 
-   Sirve dist/, que es la web tal cual se publica.
-
-*/
+   Sirve dist/, que es la web tal cual se publica. */
 
 import { createServer } from 'node:http';
 import { createReadStream, statSync } from 'node:fs';
@@ -26,14 +24,17 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-createServer(async (req, res) => {
-  const url = decodeURIComponent(req.url.split('?')[0]);
-  // normalize + join: nada de salirse del proyecto con ../
-  const path = normalize(url).replace(/^(\.\.[/\\])+/, '');
-
+createServer((req, res) => {
   try {
+    // normalize + join: nada de salirse de dist/ con ../
+    const path = normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^(\.\.[/\\])+/, '');
     let file = join(DIST, path);
-    if (statSync(file).isDirectory()) file = join(file, 'index.html');
+    if (statSync(file).isDirectory()) {
+      // con la barra final, como en Pages: las rutas de la web son relativas
+      if (!path.endsWith('/')) { res.writeHead(301, { location: `${encodeURI(path)}/` }); res.end(); return; }
+      file = join(file, 'index.html');
+      statSync(file);
+    }
     const type = TYPES[extname(file).toLowerCase()] || 'application/octet-stream';
     res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache' });
     createReadStream(file).pipe(res);
