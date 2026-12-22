@@ -26,7 +26,7 @@ h1, h2, p, blockquote { margin: 0; font: inherit; }
 /* ---- la hoja: cabeceras con las dos rojas, y rayas hasta el final de la pantalla ---- */
 main { min-height: 100svh; display: flex; flex-direction: column; }
 main > :last-child { flex: 1 0 auto; }
-header, summary {
+header {
   display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
   padding: var(--line) var(--pad) 0;
   border-bottom: 5px double var(--red);
@@ -43,45 +43,50 @@ h1 { font-size: 1.6rem; line-height: calc(var(--line) * 1.5); letter-spacing: .0
 }
 .l { display: block; white-space: pre-wrap; }   /* un verso, con sus sangrados */
 
+/* ---- las cartulinas, sobre la hoja en blanco ---- */
+.table { background: none; padding: calc(var(--line) * 2) calc(var(--pad) * 2) calc(var(--line) * 4); }
+.card { display: block; position: relative; isolation: isolate; border: 1px solid #bbb; }
+.card .body { background-color: var(--paper); }
+.card > header { padding-top: calc(var(--line) * .5); }
+.sign { margin-top: var(--line); color: var(--red); }
+
+/* las que asoman por debajo: --k es lo honda que está cada una */
+.card > i {
+  position: absolute; inset: -1px; z-index: -1;
+  background: var(--paper); border: 1px solid #bbb;
+  transform: translate(calc(var(--k) * 5px), calc(var(--k) * 5px));
+  transition: transform .3s;
+}
+
 /* ---- los montones (portada y barrio) ---- */
 .stacks {
-  display: grid; gap: calc(var(--line) * 2) var(--pad); align-content: start;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  display: grid; gap: calc(var(--line) * 3) calc(var(--pad) * 4); align-content: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  padding-right: calc(var(--pad) * 4);
 }
-.stack {
-  --line: 17px; --pad: .7rem;
-  font-size: .8rem; line-height: var(--line);
-  background: var(--paper); border: 1px solid #bbb;
-  /* las fichas de debajo */
-  box-shadow: 4px 4px 0 -1px var(--paper), 4px 4px 0 0 #bbb, 8px 8px 0 -1px var(--paper), 8px 8px 0 0 #bbb;
-  transition: transform .2s;
+.stack { transition: transform .3s; }
+.stack > .body { height: calc(var(--line) * 9); padding-bottom: 0; overflow: hidden; }
+.stack:hover, .stack:focus-visible { text-decoration: none; }
+/* al pasar, el montón se abre en abanico */
+.stack:hover > i, .stack:focus-visible > i {
+  transform: translate(calc(var(--k) * 7px), calc(var(--k) * 6px)) rotate(calc(var(--k) * .7deg));
 }
-.stack:hover, .stack:focus-visible { transform: translate(-2px, -3px); text-decoration: none; }
-.stack header { padding-top: calc(var(--line) * .6); border-bottom-width: 4px; }
-.stack .body { height: calc(var(--line) * 7); padding: 0; }
+/* en la portada, dejados caer: torcidos, y se enderezan al pasar */
+.home .stack > .body { height: calc(var(--line) * 10); }
+.home .stack:nth-child(1) { transform: rotate(-2deg); }
+.home .stack:nth-child(2) { transform: translateY(calc(var(--line) * 2)) rotate(1.5deg); }
+.home .stack:is(:hover, :focus-visible) { transform: none; }
 
-/* ---- alguns adults: el fichero ----
-   Cada nombre va un escalón más a la derecha, como las pestañas de un
-   fichero, y su texto cae justo debajo. El escalón reparte entre las
-   fichas (--n) lo que sobra de la columna; si no sobra, no hay escalera. */
-.files { --step: max(0px, (100vw - 2 * var(--pad) - var(--column)) / var(--n)); }
-summary {
-  position: sticky; top: 0; z-index: 1;
-  justify-content: start;
-  cursor: pointer; list-style: none;
-}
-summary::-webkit-details-marker { display: none; }
-summary, details .body { padding-left: calc(var(--pad) + var(--i) * var(--step)); }
-details .body > * { max-width: var(--column); }
-summary h2 { transition: transform .2s; }
-summary:hover h2, summary:focus-visible h2 { transform: translateY(-5px); }
-[open] > summary h2, .sign { color: var(--red); }
-.sign { margin-top: var(--line); }
+/* ---- textos alumnos: el escaneo y, al lado, su cartulina ---- */
+.poem { display: flex; flex-wrap: wrap; align-items: flex-start; gap: calc(var(--line) * 2) calc(var(--pad) * 3); max-width: 72rem; margin: 0 auto; }
+.poem + .poem { margin-top: calc(var(--line) * 4); }
+.poem img { height: calc(var(--line) * 16); width: auto; }
+.poem .card { flex: 1 1 26rem; min-width: 0; }
+.poem .card .body { min-height: calc(var(--line) * 12); }
 
-/* ---- textos alumnos: el escaneo y, al lado, el texto ---- */
-.poem { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--line) calc(var(--pad) * 2); }
-.poem img { height: calc(var(--line) * 18); width: auto; }
-.poem div { flex: 1 1 24rem; min-width: 0; }
+/* ---- alguns adults: la mesa ---- */
+.mesa { columns: 2 24rem; column-gap: calc(var(--pad) * 2); }
+.mesa .card { break-inside: avoid; margin-bottom: calc(var(--line) * 2); }
 
 /* ---- about, ejercicios y conclusiones: la tira larga ---- */
 .long > * { max-width: var(--column); }
@@ -95,6 +100,8 @@ summary:hover h2, summary:focus-visible h2 { transform: translateY(-5px); }
 @media (max-width: 40rem) {
   :root { --pad: 1rem; --line: 26px; font-size: 15px; }
   h1 { font-size: 1.3rem; }
-  .poem img { height: calc(var(--line) * 16); max-width: 100%; object-fit: contain; object-position: 0 0; }
+  .table { padding-inline: var(--pad); }
+  .stacks { padding-right: calc(var(--pad) + 35px); }
+  .poem img { height: auto; width: 100%; }
   .photo { height: calc(var(--line) * 8); }
 }

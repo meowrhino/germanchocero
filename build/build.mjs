@@ -8,7 +8,8 @@
 
    Cada página es una hoja rayada entera (css/style.css): título, dos
    líneas rojas y las rayas negras; cada línea de texto cae sobre una raya.
-   Se lee sin JavaScript; js/fichas.js solo ayuda al cerrar una ficha.
+   Encima van las cartulinas: los montones (tantas como cosas hay dentro),
+   los poemas y los textos de alguns adults. No lleva JavaScript.
 
    Lo que se edita: data/site.json, data/about.json y un JSON por sección
    (students, adults, exercises, conclusions); las fotos, en
@@ -71,12 +72,16 @@ const prose = (ps) => ps.map((p) => `<p>${esc(p)}</p>`).join('');
 const body = (html, cls = '') => `<div class="body ${cls}">${html}</div>`;
 /** Una hoja: la cabecera (título y enlace de vuelta) con las dos rojas, y debajo el contenido. */
 const sheet = (title, back, content) => `<header><h1>${esc(title)}</h1>${back}</header>${content}`;
-/** Un montón de fichas que lleva a una página. */
-const stack = (href, title) => `<a class="stack" href="{up}${href}"><header>${esc(title)}</header>${body('')}</a>`;
-const stacks = (list) => body(list.join(''), 'stacks');
+/** Una cartulina: su título, las dos rojas y el texto. `under` son las que asoman por debajo. */
+const card = ({ title, content, under = 0, tag = 'section', attrs = '', cls = '' }) =>
+  `<${tag} class="card ${cls}" ${attrs}>${Array.from({ length: under }, (_, i) => `<i style="--k:${under - i}"></i>`).join('')}<header>${title}</header>${body(content)}</${tag}>`;
+/** Un montón que lleva a una página: arriba, cómo empieza lo de dentro; debajo, una cartulina por cosa. */
+const stack = ({ href, title, count, preview }) => card({ title: esc(title), content: preview,
+  under: count - 1, tag: 'a', cls: 'stack', attrs: `href="{up}${href}"` });
+const stacks = (list, cls = '') => body(list.map(stack).join(''), `table stacks ${cls}`);
 
 /** Escribe una página en dist/. `{up}` en el contenido es el camino hasta la raíz. */
-function page({ path, title, content, lang = 'es', alt = '', script = false, description = site.description,
+function page({ path, title, content, lang = 'es', alt = '', description = site.description,
   up = '../'.repeat(path.split('/').filter(Boolean).length), file = join(path, 'index.html') }) {
   const html = `<!doctype html>
 <html lang="${lang}">
@@ -92,7 +97,6 @@ ${alt}<link rel="stylesheet" href="${up}css/style.css">
 <main>
 ${content.replaceAll('{up}', up)}
 </main>
-${script ? `<script src="${up}js/fichas.js" defer></script>` : ''}
 </body>
 </html>
 `;
@@ -101,14 +105,26 @@ ${script ? `<script src="${up}js/fichas.js" defer></script>` : ''}
   writeFileSync(out, html);
 }
 
-const back = (href, text) => `<a class="back" href="{up}${href}">${text}</a>`;
+const back = (href) => `<a class="back" href="{up}${href}">volver</a>`;
 
 /* ---- las páginas ---- */
 const pages = [];
 
+// lo que hay en cada sección (las cartulinas de su montón) y cómo empieza (lo que se lee en la de arriba)
+const { students, adults, exercises, conclusions } = sections;
+const INSIDE = {
+  students: { count: students.poems.length, preview: verse(students.poems[0].text) },
+  adults: { count: adults.texts.length, preview: verse(adults.texts.map((t) => t.author)) },
+  exercises: { count: exercises.blocks.length, preview: prose(exercises.blocks[0].text) },
+  conclusions: { count: conclusions.texts.length, preview: prose([conclusions.texts[0].title, conclusions.texts[0].text[0]]) },
+};
+
 pages.push({
   path: '', title: site.title,
-  content: sheet(site.title, '', stacks([stack('barrio/', site.barrio.title), stack('about/', 'about')])),
+  content: sheet(site.title, '', stacks([
+    { href: 'barrio/', title: site.barrio.title, count: site.barrio.sections.length, preview: verse(site.barrio.sections.map((k) => sections[k].title)) },
+    { href: 'about/', title: 'about', count: 1, preview: prose(about.es.slice(0, 2)) },
+  ], 'home')),
 });
 
 for (const [lang, other, path] of [['es', 'ca', 'about'], ['ca', 'es', 'about/ca']]) {
@@ -117,37 +133,32 @@ for (const [lang, other, path] of [['es', 'ca', 'about'], ['ca', 'es', 'about/ca
     path, lang, title: `about · ${site.title}`,
     alt: `<link rel="alternate" hreflang="es" href="${lang === 'es' ? './' : '../'}">\n<link rel="alternate" hreflang="ca" href="${lang === 'es' ? 'ca/' : './'}">\n`,
     content: sheet('about',
-      `<nav class="back"><a href="{up}${href}" hreflang="${other}" lang="${other}">${other}</a> <a href="{up}">${esc(site.title)}</a></nav>`,
+      `<nav class="back"><a href="{up}${href}" hreflang="${other}" lang="${other}">${other}</a> <a href="{up}">${lang === 'ca' ? 'tornar' : 'volver'}</a></nav>`,
       body(prose(about[lang]), 'long')),
   });
 }
 
 pages.push({
   path: 'barrio', title: `${site.barrio.title} · ${site.title}`, description: site.barrio.description,
-  content: sheet(site.barrio.title, back('', esc(site.title)),
-    stacks(site.barrio.sections.map((k) => stack(`barrio/${SLUGS[k]}/`, sections[k].title)))),
+  content: sheet(site.barrio.title, back(''),
+    stacks(site.barrio.sections.map((k) => ({ href: `barrio/${SLUGS[k]}/`, title: sections[k].title, ...INSIDE[k] })))),
 });
 
 /** La página de una sección de barrio. */
 const section = (k, content, more = {}) => pages.push({
   path: `barrio/${SLUGS[k]}`, title: `${sections[k].title} · ${site.title}`, description: site.barrio.description,
-  content: sheet(sections[k].title, back('barrio/', esc(site.barrio.title)), content), ...more,
+  content: sheet(sections[k].title, back('barrio/'), content), ...more,
 });
 
-// textos alumnos: cada poema, su escaneo y al lado el texto
-section('students', sections.students.poems.map((p, i) => `<section>
-<header><h2>poema ${i + 1}</h2></header>
-${body(`<img ${photo('students', p.scan)} alt="poema ${i + 1}, escaneado"${i ? ' loading="lazy"' : ''}><div>${verse(p.text)}</div>`, 'poem')}
-</section>`).join(''));
+// textos alumnos: cada poema en su cartulina, con el escaneo al lado
+section('students', body(students.poems.map((p, i) => `<div class="poem">
+<img ${photo('students', p.scan)} alt="poema ${i + 1}, escaneado"${i ? ' loading="lazy"' : ''}>
+${card({ title: `<h2>poema ${i + 1}</h2>`, content: verse(p.text) })}
+</div>`).join(''), 'table'));
 
-// alguns adults: el fichero. Los nombres en escalera (--i es el escalón) y cada ficha se abre en su sitio
-{
-  const { texts } = sections.adults;
-  section('adults', `<div class="files" style="--n:${Math.max(1, texts.length - 1)}">${texts.map((t, i) => `<details style="--i:${i}">
-<summary><h2>${esc(t.author)}</h2></summary>
-${body(`${verse(t.text)}<p class="sign">${esc(t.role)}</p>`)}
-</details>`).join('')}</div>${body('')}`, { lang: 'ca', script: true });
-}
+// alguns adults: la mesa, con todas las cartulinas abiertas en dos columnas
+section('adults', body(adults.texts.map((t) => card({ title: `<h2>${esc(t.author)}</h2>`,
+  content: `${verse(t.text)}<p class="sign">${esc(t.role)}</p>` })).join(''), 'table mesa'), { lang: 'ca' });
 
 // ejercicios: el folleto, una tira larga; el diario de German va en castellano
 section('exercises', body(sections.exercises.blocks.map((b) => {
@@ -164,9 +175,9 @@ if (errors.length) fail();
 /* ---- escribir ---- */
 rmSync(OUT, { recursive: true, force: true });
 pages.forEach(page);
-for (const dir of ['css', 'js', 'assets']) cpSync(join(ROOT, dir), join(OUT, dir), { recursive: true });
+for (const dir of ['css', 'assets']) cpSync(join(ROOT, dir), join(OUT, dir), { recursive: true });
 page({ path: '', file: '404.html', up: BASE, title: `no está · ${site.title}`,
-  content: sheet('no está', back('', esc(site.title)), body('<p>esta página no existe.</p>')) });
+  content: sheet('no está', back(''), body('<p>esta página no existe.</p>')) });
 writeFileSync(join(OUT, 'robots.txt'), 'User-agent: *\nDisallow: /\n'); // noindex hasta tener dominio
 writeFileSync(join(OUT, '.nojekyll'), '');
 console.log(`✓ dist/: ${pages.length} páginas`);
